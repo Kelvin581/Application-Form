@@ -1,0 +1,109 @@
+/**
+ * SPE-KNUST Leadership Application Form Handler
+ * 
+ * Instructions:
+ * 1. Open a Google Sheet where you want to store responses.
+ * 2. Go to Extensions -> Apps Script.
+ * 3. Delete any default code in Code.gs and paste this script.
+ * 4. Click the Save icon.
+ * 5. Run the `setupSheet` function once (click 'Run' with setupSheet selected) to create sheet headers.
+ * 6. Click 'Deploy' -> 'New deployment'.
+ * 7. Click the gear icon (Select type) -> 'Web app'.
+ * 8. Set 'Execute as' to 'Me (your-email@gmail.com)'.
+ * 9. Set 'Who has access' to 'Anyone'.
+ * 10. Click 'Deploy', authorize permissions if prompted, and copy the 'Web app URL'.
+ * 11. Replace the form's action URL in index.html with your new Web App URL.
+ */
+
+function setupSheet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  
+  // Create headers if sheet is empty
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow([
+      "Timestamp",
+      "Name",
+      "Student ID",
+      "Email",
+      "Phone",
+      "Programme",
+      "Year",
+      "Currently In Committee",
+      "Committee Name",
+      "Role Applied For",
+      "Leadership Experience",
+      "Why This Role",
+      "Skills & Vision"
+    ]);
+    
+    // Style header row
+    var range = sheet.getRange(1, 1, 1, 13);
+    range.setFontWeight("bold");
+    range.setBackground("#003058"); // SPE Blue
+    range.setFontColor("#ffffff");
+    sheet.setFrozenRows(1);
+  }
+}
+
+function doPost(e) {
+  // Lock service prevents concurrent writes from overlapping
+  var lock = LockService.getScriptLock();
+  lock.tryLock(10000); // Wait up to 10 seconds for lock
+  
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    
+    // Fallback sheet initialization if setup wasn't run
+    if (sheet.getLastRow() === 0) {
+      setupSheet();
+    }
+    
+    // Parse form parameters
+    var timestamp = new Date();
+    var name = e.parameter['name'] || '';
+    var studentId = e.parameter['student-id'] || '';
+    var email = e.parameter['email'] || '';
+    var phone = e.parameter['phone'] || '';
+    var programme = e.parameter['programme'] || '';
+    var year = e.parameter['year'] || '';
+    var inCommittee = e.parameter['in-committee'] || '';
+    var committee = e.parameter['committee'] || '';
+    var role = e.parameter['role'] || '';
+    var experience = e.parameter['experience'] || '';
+    var whyRole = e.parameter['why-role'] || '';
+    var skillsVision = e.parameter['skills-vision'] || '';
+    
+    // Append form data
+    sheet.appendRow([
+      timestamp,
+      name,
+      studentId,
+      email,
+      phone,
+      programme,
+      year,
+      inCommittee,
+      committee,
+      role,
+      experience,
+      whyRole,
+      skillsVision
+    ]);
+    
+    return ContentService
+      .createTextOutput(JSON.stringify({ 'result': 'success', 'row': sheet.getLastRow() }))
+      .setMimeType(ContentService.MimeType.JSON);
+      
+  } catch (error) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ 'result': 'error', 'error': error.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+      
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doGet(e) {
+  return ContentService.createTextOutput("SPE-KNUST Leadership Application API is active.");
+}
